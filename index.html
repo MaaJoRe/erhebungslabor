@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Das Erhebungslabor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: Laborheft auf Millimeterpapier – Stationen als Karteikarten, eine Frage im Fokus */
+:root {
+  --paper: #F3F6F7;
+  --grid: #DCE6EA;
+  --card: #FFFFFF;
+  --ink: #15303A;
+  --muted: #56707A;
+  --line: #C9D7DC;
+  --accent: #1D6F86;
+  --accent-ink: #FFFFFF;
+  --marker: #F2C94C;
+  --good: #2E7D4F;
+  --good-bg: #E3F3E9;
+  --bad: #B23A3A;
+  --bad-bg: #F8E4E4;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "Consolas", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0F1A1F; --grid: #17262D; --card: #15232A; --ink: #E2ECEF; --muted: #93AAB2;
+    --line: #2A3F48; --accent: #5FB7CF; --accent-ink: #0B1519; --marker: #E5BC45;
+    --good: #6CCB91; --good-bg: #16302A; --bad: #EE8B8B; --bad-bg: #3A1E22; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0F1A1F; --grid: #17262D; --card: #15232A; --ink: #E2ECEF; --muted: #93AAB2;
+  --line: #2A3F48; --accent: #5FB7CF; --accent-ink: #0B1519; --marker: #E5BC45;
+  --good: #6CCB91; --good-bg: #16302A; --bad: #EE8B8B; --bad-bg: #3A1E22; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+body {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+.wrap {
+  max-width: 920px; margin: 0 auto;
+  padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 24px;
+}
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; line-height: 1.1; }
+h1 { font-size: clamp(2.1rem, 6vw, 3.4rem); font-weight: 800; letter-spacing: -0.02em; }
+h1 .hl { background: linear-gradient(transparent 58%, var(--marker) 58%, var(--marker) 92%, transparent 92%); padding: 0 .1em; }
+h2 { font-size: 1.5rem; font-weight: 700; }
+h3 { font-size: 1.15rem; font-weight: 700; }
+p { margin: 0; }
+.eyebrow { font-family: var(--mono); font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.lead { max-width: 62ch; color: var(--muted); }
+header { display: grid; gap: 12px; }
+.stats { display: flex; flex-wrap: wrap; gap: 10px; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; display: flex; gap: 8px; align-items: baseline; }
+.stat b { font-family: var(--mono); font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.stat span { font-size: .85rem; color: var(--muted); }
+.stations { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.station {
+  text-align: left; font: inherit; color: inherit; cursor: pointer;
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  padding: 16px 16px 14px; display: grid; gap: 8px; position: relative;
+  transition: transform .15s ease, border-color .15s ease;
+}
+.station:hover { transform: translateY(-2px); border-color: var(--accent); }
+.station:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--marker); outline-offset: 2px; }
+.station .no { font-family: var(--mono); font-size: .8rem; color: var(--accent); font-weight: 700; }
+.station p { font-size: .93rem; color: var(--muted); }
+.bar { height: 8px; background: var(--grid); border-radius: 99px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; width: 0; transition: width .4s ease; }
+.station .meta { display: flex; justify-content: space-between; align-items: center; font-size: .82rem; color: var(--muted); font-family: var(--mono); }
+.badge { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: .75rem; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: var(--marker); color: #1E1A0A; }
+.badge.off { background: transparent; border: 1px dashed var(--line); color: var(--muted); font-weight: 500; }
+.exam {
+  background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 12px; cursor: pointer;
+  font: inherit; text-align: left; padding: 18px 20px; display: grid; gap: 4px;
+}
+.exam h3 { font-size: 1.25rem; }
+.exam p { opacity: .9; font-size: .95rem; }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px; display: grid; gap: 16px; }
+.qhead { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; }
+.dots { display: flex; gap: 6px; }
+.dots span { width: 12px; height: 12px; border-radius: 50%; background: var(--grid); border: 1px solid var(--line); }
+.dots span.ok { background: var(--good); border-color: var(--good); }
+.dots span.no { background: var(--bad); border-color: var(--bad); }
+.dots span.now { border: 2px solid var(--accent); }
+.question { font-size: 1.15rem; font-weight: 700; max-width: 65ch; }
+.context { font-size: .98rem; color: var(--muted); max-width: 65ch; }
+.data { font-family: var(--mono); font-size: 1.1rem; background: var(--paper); border: 1px dashed var(--line); border-radius: 8px; padding: 10px 14px; overflow-x: auto; letter-spacing: .02em; }
+.opts { display: grid; gap: 10px; }
+.opt {
+  font: inherit; text-align: left; cursor: pointer; color: var(--ink);
+  background: var(--paper); border: 1.5px solid var(--line); border-radius: 10px; padding: 12px 14px;
+}
+.opt:hover:not(:disabled) { border-color: var(--accent); }
+.opt:disabled { cursor: default; }
+.opt.right { background: var(--good-bg); border-color: var(--good); }
+.opt.wrong { background: var(--bad-bg); border-color: var(--bad); }
+.calc { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.calc input { font: inherit; font-family: var(--mono); font-size: 1.1rem; width: 9em; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); }
+.btn { font: inherit; font-weight: 700; cursor: pointer; border-radius: 10px; padding: 11px 18px; border: 1.5px solid var(--accent); background: var(--accent); color: var(--accent-ink); }
+.btn.ghost { background: transparent; color: var(--accent); }
+.btn:disabled { opacity: .45; cursor: default; }
+.feedback { border-radius: 10px; padding: 14px 16px; display: grid; gap: 6px; border-left: 5px solid; }
+.feedback.ok { background: var(--good-bg); border-color: var(--good); }
+.feedback.no { background: var(--bad-bg); border-color: var(--bad); }
+.feedback strong { font-family: var(--display); font-size: 1.05rem; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: space-between; align-items: center; }
+.result-big { font-family: var(--display); font-size: clamp(2.4rem, 8vw, 3.6rem); font-weight: 800; line-height: 1; }
+.topics { display: grid; gap: 6px; font-size: .95rem; }
+.topics div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dotted var(--line); padding-bottom: 4px; }
+.topics b { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+footer { font-size: .88rem; color: var(--muted); display: grid; gap: 6px; max-width: 70ch; }
+.linkbtn { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">W-Seminar · Gamification im Mathematikunterricht</div>
+    <h1>Das <span class="hl">Erhebungslabor</span></h1>
+    <p class="lead">Trainiere alles, was du für deine eigene Erhebung brauchst: von der Hypothese über den Fragebogen bis zur Auswertung. Wähle eine Station in beliebiger Reihenfolge. Eine Runde hat sechs Aufgaben; mit mindestens fünf richtigen erhältst du das Abzeichen der Station.</p>
+    <div class="stats" aria-live="polite">
+      <div class="stat"><b id="xp">0</b><span>Forschungspunkte</span></div>
+      <div class="stat"><b id="badgecount">0/7</b><span>Abzeichen</span></div>
+      <div class="stat"><b id="beststreak">0</b><span>längste Serie</span></div>
+    </div>
+  </header>
+
+  <main id="view"></main>
+
+  <footer>
+    <p><b>Gestaltungsentscheidungen dieses Spiels:</b> freie Wahl der Stationen (Autonomie), Level und Abzeichen (Kompetenzerleben), erklärendes Feedback nach jeder Antwort und bewusst <i>keine</i> Rangliste. Diskutiert im Seminar: Welche Elemente wirken bei euch?</p>
+    <p>Dein Fortschritt wird nur in diesem Browser gespeichert. <button class="linkbtn" id="reset" type="button">Fortschritt zurücksetzen</button></p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  // ---------- Fragenpool ----------
+  const S = [
+    { id: 'var', title: 'Variablen & Hypothesen', badge: 'Variablen-Profi', desc: 'Forschungsfrage, Hypothese, UV und AV, Operationalisierung' },
+    { id: 'des', title: 'Untersuchungsdesigns', badge: 'Design-Detektivin', desc: 'Befragung, Vorher-Nachher, Vergleichsgruppen, lautes Denken' },
+    { id: 'item', title: 'Item-Doktorin', badge: 'Item-Doktorin', desc: 'Fehlerhafte Fragebogen-Items erkennen und reparieren' },
+    { id: 'gut', title: 'Gütekriterien & Durchführung', badge: 'Gütesiegel', desc: 'Objektivität, Reliabilität, Validität, Datenschutz, faire Durchführung' },
+    { id: 'aus', title: 'Auswertung', badge: 'Rechenkünstlerin', desc: 'Skalenniveaus, Mittelwert, Median, Spannweite, Umpolen' },
+    { id: 'int', title: 'Interpretation & Grenzen', badge: 'Vorsichtige Forscherin', desc: 'Ergebnis oder Deutung, Zufall, Kausalität, Grenzen' },
+  ];
+  const ITEMERR = ['Zwei Aussagen in einem Item', 'Suggestivfrage', 'Verneinung', 'Antworten nicht ausgewogen', 'Fachsprache, nicht altersgerecht', 'Unnötige oder sensible Angabe', 'Vage Antwortkategorien', 'Kein Fehler'];
+  const ITEMEXPL = {
+    'Zwei Aussagen in einem Item': 'Wer nur einem Teil zustimmt, kann nicht sinnvoll antworten. Lösung: in zwei Items aufteilen.',
+    'Suggestivfrage': 'Die Frage legt die gewünschte Antwort nahe. Lösung: neutrale Aussage mit Skala, z. B. „… hat mir gefallen.“ (1–5).',
+    'Verneinung': 'Verneinungen (besonders doppelte) verwirren beim Ankreuzen. Lösung: positiv formulieren.',
+    'Antworten nicht ausgewogen': 'Es gibt nur positive Antworten. Lösung: symmetrische Skala von „stimmt gar nicht“ bis „stimmt völlig“.',
+    'Fachsprache, nicht altersgerecht': 'Kinder verstehen Fachbegriffe nicht. Lösung: einfache Alltagssprache.',
+    'Unnötige oder sensible Angabe': 'Frage nur, was du für deine Forschungsfrage auswertest – und nichts Persönliches.',
+    'Vage Antwortkategorien': '„Selten“ oder „oft“ versteht jede Person anders. Lösung: konkrete Kategorien wie „1-mal pro Woche“.',
+    'Kein Fehler': 'Das Item enthält eine Aussage, ist neutral, verständlich und hat eine ausgewogene Skala.',
+  };
+  const itemQ = (txt, err) => ({ t: 'Welcher Fehler steckt in diesem Item?', ctx: txt, o: ITEMERR, a: err, e: ITEMEXPL[err], fixedOrder: true });
+
+  const POOL = {
+    var: [
+      { t: 'Forschungsfrage: „Beeinflusst ein Countdown die Fehlerzahl beim Kopfrechnen?“ Was ist die unabhängige Variable?', o: ['Countdown vorhanden oder nicht', 'Fehlerzahl', 'Kopfrechnen', 'Alter der Kinder'], a: 'Countdown vorhanden oder nicht', e: 'Die unabhängige Variable ist das, was du veränderst oder vergleichst – die vermutete Ursache.' },
+      { t: 'Forschungsfrage: „Beeinflusst ein Countdown die Fehlerzahl beim Kopfrechnen?“ Was ist die abhängige Variable?', o: ['Fehlerzahl', 'Countdown vorhanden oder nicht', 'Dauer des Countdowns', 'Klasse'], a: 'Fehlerzahl', e: 'Die abhängige Variable wird gemessen – die vermutete Wirkung.' },
+      { t: 'Welche Aussage ist eine überprüfbare Hypothese?', o: ['Kinder mit Rangliste lösen mehr freiwillige Zusatzaufgaben als Kinder ohne Rangliste.', 'Gamification ist gut für den Unterricht.', 'Sind Ranglisten interessant?', 'Wir schauen mal, was beim Spielen passiert.'], a: 'Kinder mit Rangliste lösen mehr freiwillige Zusatzaufgaben als Kinder ohne Rangliste.', e: 'Eine Hypothese ist eine begründete Vermutung, die man mit Daten prüfen kann: konkret, mit messbarer Größe und Vergleich.' },
+      { t: 'Was bedeutet „Operationalisierung“?', o: ['Festlegen, woran genau man einen abstrakten Begriff messbar macht', 'Die Durchführung der Erhebung in der Klasse', 'Das Berechnen von Mittelwerten', 'Das Formulieren der Forschungsfrage'], a: 'Festlegen, woran genau man einen abstrakten Begriff messbar macht', e: 'Beispiel: „Motivation“ = Mittelwert aus drei Fragebogen-Items plus Spielzeit nach den Pflichtaufgaben.' },
+      { t: 'Die 6a spielt die Version mit Geschichte, die 6b die Version ohne. Was ist eine typische Störvariable?', o: ['Unterschiedliches Vorwissen der beiden Klassen', 'Die Version des Spiels', 'Die Anstrengung der Kinder', 'Die Forschungsfrage'], a: 'Unterschiedliches Vorwissen der beiden Klassen', e: 'Störvariablen beeinflussen das Ergebnis, ohne untersucht zu werden. Ganze Klassen können sich schon vorher unterscheiden.' },
+      { t: 'Welche Operationalisierung von „Lernerfolg“ ist am besten?', o: ['Punkte im Nachtest minus Punkte im Vortest (parallele Aufgaben)', 'Antwort auf „Das Spiel hat mir Spaß gemacht.“', 'Gesamte Spielzeit in Minuten', 'Einschätzung der Lehrkraft nach Gefühl'], a: 'Punkte im Nachtest minus Punkte im Vortest (parallele Aufgaben)', e: 'Lernerfolg zeigt sich in der Leistung. Spaß oder Spielzeit messen etwas anderes; ein Gefühl ist nicht objektiv.' },
+      { t: 'Welche Messung erfasst Anstrengungsbereitschaft als Verhalten – und nicht als Selbstauskunft?', o: ['Anzahl freiwillig gelöster Zusatzrätsel', '„Ich habe mich angestrengt.“ (Skala 1–5)', 'Interview nach dem Spielen', '„Wie anstrengend war das Spiel?“'], a: 'Anzahl freiwillig gelöster Zusatzrätsel', e: 'Verhaltensdaten zeigen, was Kinder tun. Fragebogen und Interview zeigen, was sie über sich sagen.' },
+      { t: 'Wie unterscheiden sich Forschungsfrage und Hypothese?', o: ['Die Frage ist offen formuliert, die Hypothese ist eine begründete Vermutung über das Ergebnis.', 'Es gibt keinen Unterschied.', 'Die Hypothese steht immer am Ende der Arbeit.', 'Die Frage enthält Zahlen, die Hypothese nicht.'], a: 'Die Frage ist offen formuliert, die Hypothese ist eine begründete Vermutung über das Ergebnis.', e: 'Aus der Frage „Inwiefern beeinflusst …?“ wird die Hypothese „Mit … zeigen Kinder mehr …“.' },
+      { t: 'Warum ist „Ist Gamification gut?“ keine gute Forschungsfrage?', o: ['Zu allgemein, wertend und so nicht messbar', 'Weil sie zu kurz ist', 'Weil sie eine Frage ist', 'Weil Gamification kein mathematisches Thema ist'], a: 'Zu allgemein, wertend und so nicht messbar', e: 'Gute Forschungsfragen nennen Zielgruppe, Thema, Element und eine messbare Größe.' },
+    ],
+    des: [
+      { t: 'Du willst wissen, welche Wirkung genau eine Rangliste hat. Welches Design brauchst du?', o: ['Vergleichsgruppen: mit und ohne Rangliste, sonst alles gleich', 'Einmalige Befragung nach dem Spielen', 'Usability-Test mit lautem Denken', 'Vorher-Nachher-Test mit einer Gruppe'], a: 'Vergleichsgruppen: mit und ohne Rangliste, sonst alles gleich', e: 'Nur ein Vergleich, bei dem sich ausschließlich die Rangliste unterscheidet, isoliert deren Wirkung.' },
+      { t: 'Vortest – Spielen – Nachtest, ohne Vergleichsgruppe. Was kannst du daraus NICHT schließen?', o: ['Dass der Zuwachs durch das Spiel verursacht wurde', 'Ob sich die Punkte verändert haben', 'Wie hoch der mittlere Zuwachs war', 'Welche Aufgaben schwer waren'], a: 'Dass der Zuwachs durch das Spiel verursacht wurde', e: 'Der Zuwachs kann auch vom Üben des Tests, vom Unterricht oder vom Neuheitseffekt kommen.' },
+      { t: 'Du willst herausfinden, an welchen Stellen Kinder bei der Bedienung deines Spiels hängen bleiben. Welches Design passt?', o: ['Usability-Test mit lautem Denken', 'Vergleichsgruppen', 'Vorher-Nachher-Test', 'Große Online-Umfrage'], a: 'Usability-Test mit lautem Denken', e: 'Schon 3–5 Personen, die ihre Gedanken laut aussprechen, zeigen die meisten Bedienprobleme.' },
+      { t: 'Was bedeutet Randomisierung?', o: ['Zufällige Zuteilung der Personen zu den Gruppen, z. B. per Los', 'Zufällige Reihenfolge der Fragen im Fragebogen', 'Zufällig ausgewählte Ergebnisse berichten', 'Die Gruppen nach Leistung einteilen'], a: 'Zufällige Zuteilung der Personen zu den Gruppen, z. B. per Los', e: 'So unterscheiden sich die Gruppen vorab nicht systematisch, etwa im Vorwissen.' },
+      { t: 'Warum ist eine zufällige Zuteilung zu den Gruppen so wichtig?', o: ['Damit sich die Gruppen vorab nicht systematisch unterscheiden', 'Damit die Erhebung schneller geht', 'Damit alle Kinder das gleiche Spiel spielen', 'Damit man keine Einwilligung braucht'], a: 'Damit sich die Gruppen vorab nicht systematisch unterscheiden', e: 'Sonst könnte ein Unterschied am Ende auch daran liegen, dass eine Gruppe von Anfang an stärker war.' },
+      { t: 'Was muss in beiden Vergleichsgruppen gleich sein?', o: ['Alles außer der unabhängigen Variablen', 'Nur die Spielzeit', 'Nur die Klasse', 'Nichts, Unterschiede gleichen sich aus'], a: 'Alles außer der unabhängigen Variablen', e: 'Gleiche Anleitung, gleiche Zeit, gleicher Ort, gleiche Aufgaben – nur das untersuchte Element unterscheidet sich.' },
+      { t: 'Wofür eignet sich eine einmalige Befragung nach dem Spielen?', o: ['Erleben und Gefallen erfassen', 'Den Lernzuwachs nachweisen', 'Die Ursache einer Wirkung belegen', 'Bedienprobleme im Detail beobachten'], a: 'Erleben und Gefallen erfassen', e: 'Ohne Vortest und Vergleichsgruppe kann sie keine Veränderung und keine Ursache zeigen.' },
+      { t: 'Ein Kind schneidet im Nachtest besser ab, weil es die Aufgaben schon aus dem Vortest kennt. Wie verhinderst du das?', o: ['Parallele Aufgaben: gleicher Typ und gleiche Schwierigkeit, andere Zahlen', 'Den Vortest weglassen', 'Den Nachtest schwerer machen', 'Den Kindern die Lösungen vorher zeigen'], a: 'Parallele Aufgaben: gleicher Typ und gleiche Schwierigkeit, andere Zahlen', e: 'So misst der Nachtest das Gelernte und nicht das Wiedererkennen der Aufgaben.' },
+      { t: 'Kinder sind von deinem Spiel begeistert, vor allem weil es neu ist. Wie heißt dieser Effekt?', o: ['Neuheitseffekt', 'Deckeneffekt', 'Bodeneffekt', 'Randomisierung'], a: 'Neuheitseffekt', e: 'Bei einer einzigen kurzen Spielsitzung kann man ihn kaum ausschließen. Nenne ihn deshalb in deiner Seminararbeit im Abschnitt „Grenzen der Untersuchung“.' },
+    ],
+    item: [
+      itemQ('„Das Spiel war lustig und lehrreich.“', 'Zwei Aussagen in einem Item'),
+      itemQ('„Du fandest die Musik doch auch toll, oder?“', 'Suggestivfrage'),
+      itemQ('„Ich fand die Steuerung nicht kompliziert.“', 'Verneinung'),
+      itemQ('„Die Level waren: ☐ okay ☐ gut ☐ genial“', 'Antworten nicht ausgewogen'),
+      itemQ('„Die Feedbackschleifen haben meine Selbstwirksamkeit erhöht.“', 'Fachsprache, nicht altersgerecht'),
+      itemQ('„Wie heißen deine Eltern und wo arbeiten sie?“', 'Unnötige oder sensible Angabe'),
+      itemQ('„Wie oft lernst du mit Apps? ☐ selten ☐ manchmal ☐ oft“', 'Vage Antwortkategorien'),
+      itemQ('„Ich wollte nach dem Spiel weiterspielen.“ (1 = stimmt gar nicht … 5 = stimmt völlig)', 'Kein Fehler'),
+      itemQ('„Die Rätsel waren nicht unlösbar.“', 'Verneinung'),
+      itemQ('„Wie fandest du das Spiel und die Grafik?“', 'Zwei Aussagen in einem Item'),
+      { t: 'Welches Item ist in einer Skala zum Merkmal „Spaß“ umgepolt?', o: ['„Ich fand das Spiel langweilig.“', '„Das Spiel hat mir Spaß gemacht.“', '„Ich würde das Spiel gern wieder spielen.“', '„Die Zeit verging beim Spielen schnell.“'], a: '„Ich fand das Spiel langweilig.“', e: 'Bei diesem Item bedeutet eine hohe Zustimmung wenig Spaß. Vor der Auswertung wird es umgerechnet.' },
+      { t: 'Warum misst man ein Merkmal wie „Spaß“ besser mit mehreren Items als mit einem?', o: ['Die Messung wird zuverlässiger (Reliabilität).', 'Der Fragebogen wird länger und wirkt seriöser.', 'Man kann dann auf eine Skala verzichten.', 'Mehrere Items sind für Kinder leichter.'], a: 'Die Messung wird zuverlässiger (Reliabilität).', e: 'Missverständnisse oder Zufall bei einer einzelnen Frage gleichen sich im Mittelwert mehrerer Items aus.' },
+      { t: 'Wozu dient ein Pretest des Fragebogens?', o: ['Unklare Formulierungen und die Bearbeitungszeit vorab herausfinden', 'Die Hypothese bestätigen', 'Die Daten schon einmal auswerten', 'Die Einwilligung der Eltern einholen'], a: 'Unklare Formulierungen und die Bearbeitungszeit vorab herausfinden', e: '2–3 Personen füllen den Bogen aus; danach fragst du nach, was unklar war.' },
+    ],
+    gut: [
+      { t: 'In der 7a erklärt Sophie die Aufgaben ausführlich, in der 7b teilt sie nur den Bogen aus. Welches Gütekriterium ist verletzt?', o: ['Objektivität', 'Reliabilität', 'Validität', 'Keines'], a: 'Objektivität', e: 'Durchführungsobjektivität verlangt gleiche Bedingungen und Anleitungen für alle.' },
+      { t: 'Ein Test zur Bruchaddition wird als Maß für „Mathematikleistung allgemein“ verwendet. Was ist das Problem?', o: ['Validität', 'Objektivität', 'Reliabilität', 'Randomisierung'], a: 'Validität', e: 'Der Test misst nur einen kleinen Ausschnitt – nicht das, was behauptet wird.' },
+      { t: 'Spaß wird mit nur einer Frage gemessen; dieselben Kinder antworten am nächsten Tag ganz anders. Welches Kriterium ist schwach?', o: ['Reliabilität', 'Objektivität', 'Validität', 'Repräsentativität'], a: 'Reliabilität', e: 'Eine zuverlässige Messung liefert unter gleichen Bedingungen ähnliche Werte. Mehrere Items helfen.' },
+      { t: 'Eine Waage zeigt bei jedem Wiegen genau 2 kg zu viel an. Sie ist …', o: ['reliabel, aber nicht valide', 'valide, aber nicht reliabel', 'weder reliabel noch valide', 'reliabel und valide'], a: 'reliabel, aber nicht valide', e: 'Sie misst beständig (reliabel), aber nicht das wahre Gewicht (nicht valide).' },
+      { t: 'Wodurch sicherst du die Auswertungsobjektivität eines Tests?', o: ['Ein festes Punkteschema vorab festlegen', 'Die Tests selbst nach Gefühl bewerten', 'Nur die besten Tests auswerten', 'Die Kinder ihre Punkte selbst eintragen lassen'], a: 'Ein festes Punkteschema vorab festlegen', e: 'Dann kommt jede auswertende Person zum selben Ergebnis.' },
+      { t: 'Wie ordnest du Vorher- und Nachher-Bogen eines Kindes zu, ohne Namen zu erheben?', o: ['Mit einem persönlichen Code, den jedes Kind nach einer Regel bildet', 'Mit dem Namen in kleiner Schrift', 'Über den Sitzplatz', 'Gar nicht, das ist unmöglich'], a: 'Mit einem persönlichen Code, den jedes Kind nach einer Regel bildet', e: 'Z. B. 2. Buchstabe des Vornamens der Mutter + Geburtstag (Tag) + 1. Buchstabe des Wohnorts.' },
+      { t: 'Was brauchst du, bevor du Kinder an deiner Schule befragst?', o: ['Genehmigung der Schulleitung und Einwilligung der Erziehungsberechtigten', 'Nur die Erlaubnis der Klassensprecherin', 'Nichts, es ist ja für die Schule', 'Eine Genehmigung von GitHub'], a: 'Genehmigung der Schulleitung und Einwilligung der Erziehungsberechtigten', e: 'Die Schulleitung entscheidet über schulinterne Erhebungen; bei Minderjährigen willigen die Eltern ein. Die Teilnahme ist freiwillig.' },
+      { t: 'Während des Tests fragt ein Kind, wie Aufgabe 3 geht. Was tust du?', o: ['Keine inhaltliche Hilfe geben und den Vorfall protokollieren', 'Die Aufgabe kurz erklären', 'Dem Kind die Lösung zeigen', 'Den Test für alle abbrechen'], a: 'Keine inhaltliche Hilfe geben und den Vorfall protokollieren', e: 'Inhaltliche Hilfe verfälscht die Ergebnisse und verletzt die Gleichbehandlung.' },
+      { t: 'Wo speicherst du die erhobenen Daten?', o: ['Sicher und nicht öffentlich – auf keinen Fall auf GitHub', 'Im öffentlichen Ordner docs/ des Repositorys', 'In einer Klassengruppe im Messenger', 'Auf einem Zettel an der Pinnwand'], a: 'Sicher und nicht öffentlich – auf keinen Fall auf GitHub', e: 'Erhebungsdaten gehören in den Ordner daten/, der per .gitignore nie hochgeladen wird.' },
+      { t: 'Kinder kreuzen an, was gut ankommt, statt ihre echte Meinung. Wie heißt das?', o: ['Soziale Erwünschtheit', 'Deckeneffekt', 'Randomisierung', 'Operationalisierung'], a: 'Soziale Erwünschtheit', e: 'Gegenmittel: anonyme Bögen, neutrale Formulierungen, kein Druck.' },
+      { t: 'Du hast das Spiel selbst gebaut und stehst beim Ausfüllen daneben. Die Kinder wollen dich nicht enttäuschen. Das ist …', o: ['ein Versuchsleitereffekt', 'ein Bodeneffekt', 'eine Störung der Reliabilität durch zu viele Items', 'Randomisierung'], a: 'ein Versuchsleitereffekt', e: 'Besser: Bögen anonym einsammeln, neutral auftreten – und den Effekt im Abschnitt „Grenzen der Untersuchung“ nennen.' },
+    ],
+    aus: [
+      { t: 'Welches Skalenniveau hat das Merkmal „Gruppe (mit / ohne Rangliste)“?', o: ['Nominal', 'Ordinal', 'Metrisch', 'Keines'], a: 'Nominal', e: 'Nur Kategorien ohne Reihenfolge. Sinnvoll: Häufigkeiten, Prozent, Modus.' },
+      { t: 'Welches Skalenniveau hat ein einzelnes Likert-Item („stimmt gar nicht“ … „stimmt völlig“)?', o: ['Ordinal', 'Nominal', 'Metrisch', 'Verhältnis'], a: 'Ordinal', e: 'Es gibt eine Rangfolge, aber die Abstände sind nicht sicher gleich. Passend: Median und Häufigkeiten.' },
+      { t: 'Welches Skalenniveau haben Testpunkte (0–10)?', o: ['Metrisch', 'Nominal', 'Ordinal', 'Keines'], a: 'Metrisch', e: 'Gleiche Abstände – hier ist das arithmetische Mittel sinnvoll.' },
+      { t: 'Welcher Kennwert ist robust gegenüber Ausreißern?', o: ['Median', 'Arithmetisches Mittel', 'Spannweite', 'Summe'], a: 'Median', e: 'Ein einzelner extremer Wert verschiebt den Median kaum, das Mittel dagegen deutlich.' },
+      { t: 'Wie legst du eine Datentabelle an?', o: ['Eine Zeile pro Person, eine Spalte pro Merkmal', 'Eine Zeile pro Frage, eine Spalte pro Person', 'Alle Antworten in eine Zelle', 'Ein Tabellenblatt pro Person'], a: 'Eine Zeile pro Person, eine Spalte pro Merkmal', e: 'So kann die Tabellenkalkulation spaltenweise Mittelwert, Median usw. berechnen.' },
+      { t: 'Wie wertest du offene Antworten aus?', o: ['Kategorien bilden, zuordnen, auszählen und typische Antworten zitieren', 'Gar nicht, sie sind nicht messbar', 'Den Mittelwert der Wortanzahl berechnen', 'Nur die längste Antwort berichten'], a: 'Kategorien bilden, zuordnen, auszählen und typische Antworten zitieren', e: 'Z. B. Kategorien „Gestaltung“, „Wettbewerb“, „zu schwer“.' },
+    ],
+    int: [
+      { t: '„Gruppe A gab im Mittel 4,1 an, Gruppe B 3,6.“ Ist das ein Ergebnis oder eine Deutung?', o: ['Ergebnis', 'Deutung'], a: 'Ergebnis', e: 'Reine Darstellung der Daten, ohne Erklärung.', fixedOrder: true },
+      { t: '„Die Rangliste scheint vor allem leistungsstarke Kinder anzuspornen.“ Ist das ein Ergebnis oder eine Deutung?', o: ['Ergebnis', 'Deutung'], a: 'Deutung', e: 'Hier wird ein Befund erklärt. Deutungen werden vorsichtig formuliert und begründet.', fixedOrder: true },
+      { t: '„Kinder, die länger spielen, haben bessere Testergebnisse. Also macht längeres Spielen besser.“ Was ist das Problem?', o: ['Ein Zusammenhang belegt keine Ursache.', 'Die Spielzeit ist nicht messbar.', 'Testergebnisse sind ordinal.', 'Es gibt kein Problem.'], a: 'Ein Zusammenhang belegt keine Ursache.', e: 'Vielleicht spielen leistungsstarke Kinder einfach lieber und länger.' },
+      { t: 'Je 8 Kinder pro Gruppe, die Mittelwerte unterscheiden sich um 0,2 Punkte. Was folgt daraus?', o: ['Der Unterschied kann Zufall sein; vorsichtig formulieren.', 'Die Hypothese ist eindeutig bestätigt.', 'Die Hypothese ist eindeutig widerlegt.', 'Man muss die Daten löschen.'], a: 'Der Unterschied kann Zufall sein; vorsichtig formulieren.', e: 'Bei kleinen Stichproben prägen Zufall und Einzelpersonen das Ergebnis stark.' },
+      { t: 'Welche Formulierung ist für ein Fazit angemessen?', o: ['„In unserer Stichprobe deutet sich an, dass …; das müsste mit mehr Kindern überprüft werden.“', '„Damit ist bewiesen, dass …“', '„Alle Kinder lernen mit Spielen besser.“', '„Die Studie zeigt eindeutig, dass Ranglisten schaden.“'], a: '„In unserer Stichprobe deutet sich an, dass …; das müsste mit mehr Kindern überprüft werden.“', e: 'Kleine Schulerhebungen beweisen nichts endgültig. Gute Fazits sind vorsichtig und nennen den Geltungsbereich.' },
+      { t: 'Gruppe R hat beim Item „Spaß“ den höheren Mittelwert – aber zwei Kinder in R kreuzten „1“ an. Was ist zu tun?', o: ['Die Verteilung ansehen und berichten; der Mittelwert verdeckt die Unterschiede.', 'Die beiden Kinder aus der Auswertung entfernen.', 'Nur den Mittelwert berichten.', 'Die Antworten auf 3 setzen.'], a: 'Die Verteilung ansehen und berichten; der Mittelwert verdeckt die Unterschiede.', e: 'Gerade auffällige Antworten sind oft der spannendste Befund – z. B. dass eine Rangliste Schwächere frustriert.' },
+      { t: 'Deine Daten stammen aus der 6b deiner Schule. Für wen gelten die Ergebnisse?', o: ['Zunächst nur für diese Stichprobe', 'Für alle Sechstklässler in Bayern', 'Für alle Kinder weltweit', 'Für alle Klassen deiner Schule'], a: 'Zunächst nur für diese Stichprobe', e: 'Eine Gelegenheitsstichprobe erlaubt keine Verallgemeinerung. Das gehört in deiner Seminararbeit in den Abschnitt „Grenzen der Untersuchung“.' },
+      { t: 'Grenzen der eigenen Untersuchung zu nennen ist …', o: ['ein Qualitätsmerkmal wissenschaftlicher Arbeit', 'ein Zeichen, dass die Arbeit schlecht ist', 'nur nötig, wenn nichts herauskam', 'verboten'], a: 'ein Qualitätsmerkmal wissenschaftlicher Arbeit', e: 'Wer Grenzen kennt und benennt, zeigt, dass er die eigenen Ergebnisse kritisch einordnen kann.' },
+      { t: 'Was ist KEINE Grenze einer Untersuchung mit nur einer Spielsitzung?', o: ['Der Fragebogen war anonym.', 'Der Neuheitseffekt', 'Die kleine Stichprobe', 'Nur Selbstauskünfte der Kinder'], a: 'Der Fragebogen war anonym.', e: 'Anonymität ist eine Stärke: Sie verringert soziale Erwünschtheit.' },
+    ],
+  };
+
+  // ---------- Rechenaufgaben (zufällig erzeugt) ----------
+  const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const fmt = (x) => (Math.round(x * 100) / 100).toString().replace('.', ',');
+  function calcQ() {
+    const kind = ['mean', 'median', 'median', 'range', 'invert', 'mean'][rnd(0, 5)];
+    if (kind === 'invert') {
+      const v = rnd(1, 5);
+      return { calc: true, t: 'Ein umgepoltes Item hat eine Skala von 1 bis 5. Ein Kind kreuzt ' + v + ' an. Welcher Wert wird nach dem Umpolen in die Auswertung übernommen?', data: null, a: 6 - v, e: 'Umpolen bei einer Skala von 1 bis 5: neuer Wert = 6 − alter Wert = 6 − ' + v + ' = ' + (6 - v) + '.' };
+    }
+    const n = kind === 'median' ? rnd(5, 8) : rnd(5, 7);
+    const likert = Math.random() < 0.5;
+    const vals = Array.from({ length: n }, () => likert ? rnd(1, 5) : rnd(0, 10));
+    const label = likert ? 'Antworten auf „Das Spiel hat mir Spaß gemacht.“ (1–5)' : 'Testpunkte (0–10)';
+    const sorted = [...vals].sort((x, y) => x - y);
+    if (kind === 'mean') {
+      const s = vals.reduce((x, y) => x + y, 0);
+      return { calc: true, t: 'Berechne das arithmetische Mittel (auf zwei Nachkommastellen gerundet).', ctx: label + ':', data: vals, a: Math.round(s / n * 100) / 100, e: 'Summe ' + s + ' : Anzahl ' + n + ' = ' + fmt(s / n) + '.' };
+    }
+    if (kind === 'median') {
+      const m = n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
+      const how = n % 2 ? 'Bei ' + n + ' Werten ist der ' + ((n + 1) / 2) + '. Wert der Median.' : 'Bei ' + n + ' Werten ist der Median das Mittel aus dem ' + (n / 2) + '. und ' + (n / 2 + 1) + '. Wert.';
+      return { calc: true, t: 'Bestimme den Median.', ctx: label + ':', data: vals, a: m, e: 'Geordnet: ' + sorted.join(', ') + '. ' + how + ' Median = ' + fmt(m) + '.' };
+    }
+    return { calc: true, t: 'Bestimme die Spannweite.', ctx: label + ':', data: vals, a: sorted[n - 1] - sorted[0], e: 'Größter Wert ' + sorted[n - 1] + ' − kleinster Wert ' + sorted[0] + ' = ' + (sorted[n - 1] - sorted[0]) + '.' };
+  }
+
+  // ---------- Zustand ----------
+  const KEY = 'erhebungslabor-v1';
+  let save = { xp: 0, best: 0, badges: {}, bestScore: {}, examBest: 0 };
+  try { const raw = localStorage.getItem(KEY); if (raw) save = Object.assign(save, JSON.parse(raw)); } catch (e) {}
+  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
+  let round = null; // {station, qs, i, results, answered, streak}
+  let streak = 0;
+
+  const shuffle = (arr) => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function updateStats() {
+    $('xp').textContent = save.xp;
+    $('badgecount').textContent = Object.keys(save.badges).length + '/7';
+    $('beststreak').textContent = save.best;
+  }
+
+  // ---------- Übersicht ----------
+  function home() {
+    round = null;
+    const v = $('view');
+    let h = '<section style="display:grid;gap:14px"><h2>Stationen</h2><div class="stations">';
+    S.forEach((s, idx) => {
+      const best = save.bestScore[s.id] || 0;
+      const got = !!save.badges[s.id];
+      h += '<button class="station" type="button" data-st="' + s.id + '" id="st-' + s.id + '">' +
+        '<span class="no">Station ' + (idx + 1) + '</span><h3>' + esc(s.title) + '</h3><p>' + esc(s.desc) + '</p>' +
+        '<div class="bar" aria-hidden="true"><i style="width:' + Math.round(best / 6 * 100) + '%"></i></div>' +
+        '<div class="meta"><span>Bestes Ergebnis ' + best + '/6</span>' +
+        (got ? '<span class="badge">★ ' + esc(s.badge) + '</span>' : '<span class="badge off">' + esc(s.badge) + '</span>') + '</div></button>';
+    });
+    h += '</div></section>';
+    h += '<button class="exam" type="button" id="exam"><span class="eyebrow" style="color:inherit;opacity:.85">Generalprobe</span><h3>Prüfungsmodus: 12 gemischte Aufgaben</h3><p>Alle Themen durcheinander, wie im Leistungsnachweis. Ab 10 richtigen gibt es das Abzeichen „Erhebungsexpertin“.' +
+      (save.examBest ? ' Bisher bestes Ergebnis: ' + save.examBest + '/12.' : '') + '</p></button>';
+    v.innerHTML = h;
+    v.querySelectorAll('[data-st]').forEach((b) => b.addEventListener('click', () => start(b.dataset.st)));
+    $('exam').addEventListener('click', () => start('exam'));
+    updateStats();
+  }
+
+  // ---------- Runde ----------
+  function buildQs(id) {
+    if (id === 'exam') {
+      const mc = [];
+      S.forEach((s) => { if (s.id !== 'aus') mc.push(...shuffle(POOL[s.id]).slice(0, 2).map((q) => ({ ...q, topic: s.id }))); });
+      mc.push(...shuffle(POOL.aus).slice(0, 1).map((q) => ({ ...q, topic: 'aus' })));
+      const calcs = [calcQ(), calcQ()].map((q) => ({ ...q, topic: 'aus' }));
+      return shuffle([...mc, ...calcs]).slice(0, 12);
+    }
+    if (id === 'aus') {
+      return shuffle([...shuffle(POOL.aus).slice(0, 3), calcQ(), calcQ(), calcQ()]).map((q) => ({ ...q, topic: 'aus' }));
+    }
+    return shuffle(POOL[id]).slice(0, 6).map((q) => ({ ...q, topic: id }));
+  }
+  function start(id) {
+    const qs = buildQs(id).map((q) => q.calc ? q : { ...q, opts: q.fixedOrder ? q.o : shuffle(q.o) });
+    round = { station: id, qs, i: 0, results: [], answered: false };
+    renderQ();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function title(id) { return id === 'exam' ? 'Prüfungsmodus' : S.find((s) => s.id === id).title; }
+
+  function renderQ() {
+    const r = round, q = r.qs[r.i];
+    let dots = '';
+    r.qs.forEach((_, k) => { const cls = k < r.results.length ? (r.results[k] ? 'ok' : 'no') : (k === r.i ? 'now' : ''); dots += '<span class="' + cls + '"></span>'; });
+    let h = '<section class="panel" aria-live="polite">' +
+      '<div class="qhead"><div><div class="eyebrow">' + esc(title(r.station)) + ' · Aufgabe ' + (r.i + 1) + ' von ' + r.qs.length + '</div></div>' +
+      '<div class="dots" aria-label="Fortschritt">' + dots + '</div></div>' +
+      '<p class="question">' + esc(q.t) + '</p>';
+    if (q.ctx) h += '<p class="context">' + esc(q.ctx) + '</p>';
+    if (q.data) h += '<div class="data">' + q.data.join('&nbsp;&nbsp;·&nbsp;&nbsp;') + '</div>';
+    if (q.calc) {
+      h += '<form class="calc" id="calcform"><label for="calcin" class="eyebrow" style="width:100%">Deine Antwort (Komma oder Punkt)</label>' +
+        '<input id="calcin" inputmode="decimal" autocomplete="off" required><button class="btn" type="submit" id="checkbtn">Prüfen</button></form>';
+    } else {
+      h += '<div class="opts">' + q.opts.map((o, k) => '<button class="opt" type="button" id="opt' + k + '" data-k="' + k + '">' + esc(o) + '</button>').join('') + '</div>';
+    }
+    h += '<div id="fb"></div><div class="row"><button class="btn ghost" type="button" id="quit">Zur Übersicht</button>' +
+      '<button class="btn" type="button" id="next" hidden>' + (r.i + 1 < r.qs.length ? 'Nächste Aufgabe' : 'Auswertung') + '</button></div></section>';
+    $('view').innerHTML = h;
+    $('quit').addEventListener('click', home);
+    $('next').addEventListener('click', next);
+    if (q.calc) {
+      $('calcform').addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        const raw = $('calcin').value.trim().replace(',', '.');
+        const val = parseFloat(raw);
+        if (isNaN(val)) { $('fb').innerHTML = '<p class="context">Bitte gib eine Zahl ein, z. B. 3,5.</p>'; return; }
+        $('calcin').disabled = true; $('checkbtn').disabled = true;
+        answer(Math.abs(val - q.a) < 0.011, 'Richtig ist: ' + fmt(q.a) + '.');
+      });
+      $('calcin').focus();
+    } else {
+      $('view').querySelectorAll('.opt').forEach((b) => b.addEventListener('click', () => {
+        if (round.answered) return;
+        const chosen = q.opts[+b.dataset.k];
+        const ok = chosen === q.a;
+        $('view').querySelectorAll('.opt').forEach((x) => {
+          x.disabled = true;
+          if (q.opts[+x.dataset.k] === q.a) x.classList.add('right');
+        });
+        if (!ok) b.classList.add('wrong');
+        answer(ok, 'Richtig ist: ' + q.a);
+      }));
+    }
+  }
+
+  const PRAISE = ['Genau!', 'Richtig!', 'Sehr gut!', 'Stimmt!', 'Treffer!'];
+  function answer(ok, rightTxt) {
+    const r = round, q = r.qs[r.i];
+    r.answered = true;
+    r.results.push(ok);
+    if (ok) { save.xp += 10; streak += 1; if (streak > save.best) save.best = streak; }
+    else { streak = 0; }
+    persist(); updateStats();
+    $('fb').innerHTML = '<div class="feedback ' + (ok ? 'ok' : 'no') + '"><strong>' + (ok ? PRAISE[rnd(0, PRAISE.length - 1)] + (streak >= 3 ? ' · Serie: ' + streak : '') : 'Nicht ganz.') + '</strong>' +
+      (ok ? '' : '<span>' + esc(rightTxt) + '</span>') + '<span>' + esc(q.e) + '</span></div>';
+    const n = $('next'); n.hidden = false; n.focus();
+  }
+  function next() {
+    const r = round;
+    if (r.i + 1 < r.qs.length) { r.i += 1; r.answered = false; renderQ(); }
+    else finish();
+  }
+
+  function finish() {
+    const r = round, score = r.results.filter(Boolean).length, total = r.qs.length;
+    let earned = '';
+    if (r.station === 'exam') {
+      if (score > save.examBest) save.examBest = score;
+      if (score >= 10 && !save.badges.exam) { save.badges.exam = true; earned = 'Erhebungsexpertin'; }
+    } else {
+      if (score > (save.bestScore[r.station] || 0)) save.bestScore[r.station] = score;
+      if (score >= 5 && !save.badges[r.station]) { save.badges[r.station] = true; earned = S.find((s) => s.id === r.station).badge; }
+    }
+    persist(); updateStats();
+    let topics = '';
+    if (r.station === 'exam') {
+      const per = {};
+      r.qs.forEach((q, k) => { per[q.topic] = per[q.topic] || [0, 0]; per[q.topic][1]++; if (r.results[k]) per[q.topic][0]++; });
+      topics = '<div class="topics"><div class="eyebrow" style="border:0">Nach Themen</div>' + S.filter((s) => per[s.id]).map((s) => '<div><span>' + esc(s.title) + '</span><b>' + per[s.id][0] + '/' + per[s.id][1] + '</b></div>').join('') + '</div>';
+    }
+    const need = r.station === 'exam' ? 10 : 5;
+    const msg = score === total ? 'Fehlerfrei – stark!' : score >= need ? 'Gut gemacht. Schau dir die Erklärungen zu den Fehlern noch einmal an.' : 'Noch nicht ganz sicher. Lies im Merkblatt nach und versuche es noch einmal – die Aufgaben werden neu gemischt.';
+    $('view').innerHTML = '<section class="panel"><div class="eyebrow">' + esc(title(r.station)) + ' · Auswertung</div>' +
+      '<div class="result-big">' + score + '<span style="font-size:.5em;color:var(--muted)"> / ' + total + '</span></div>' +
+      (earned ? '<p><span class="badge">★ Neues Abzeichen: ' + esc(earned) + '</span></p>' : '') +
+      '<p>' + msg + '</p>' + topics +
+      '<div class="row"><button class="btn ghost" type="button" id="back">Zur Übersicht</button><button class="btn" type="button" id="again">Neue Runde</button></div></section>';
+    $('back').addEventListener('click', home);
+    $('again').addEventListener('click', () => start(r.station));
+    $('again').focus();
+  }
+
+  $('reset').addEventListener('click', function () {
+    if (this.dataset.confirm) {
+      save = { xp: 0, best: 0, badges: {}, bestScore: {}, examBest: 0 }; streak = 0; persist(); home();
+      this.textContent = 'Fortschritt zurücksetzen'; delete this.dataset.confirm;
+    } else { this.dataset.confirm = '1'; this.textContent = 'Wirklich zurücksetzen? Zum Bestätigen erneut klicken.'; }
+  });
+
+  home();
+})();
+</script>
+</body>
+</html>
